@@ -1,0 +1,12 @@
+services:
+  telethon-bridge:
+    build: ./bridge
+    container_name: telethon-bridge
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - telethon_data:/data
+    ports:
+      - "8080:8080"
+volumes:
+  telethon_data:
