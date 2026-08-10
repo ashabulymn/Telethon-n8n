@@ -1,15 +1,15 @@
 {
   "name": "n8n-nodes-telethon",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Minimal n8n community node for a Telethon MTProto bridge.",
   "license": "MIT",
   "main": "nodes/index.js",
-  "keywords": ["n8n-community-node-package","telegram","telethon","mtproto"],
-  "engines": {"node": ">=18.17"},
-  "dependencies": {"n8n-workflow": "^1.0.0"},
+  "keywords": ["n8n-community-node-package", "telegram", "telethon", "mtproto"],
+  "engines": { "node": ">=18.17" },
+  "dependencies": { "n8n-workflow": "^1.0.0" },
   "n8n": {
     "n8nNodesApiVersion": 1,
     "credentials": ["credentials/TelethonApi.credentials.js"],
-    "nodes": ["nodes/Telethon/Telethon.node.js", "nodes/Telethon/TelethonTrigger.node.js"]
+    "nodes": ["nodes/Telethon/Telethon.node.js"]
   }
 }
