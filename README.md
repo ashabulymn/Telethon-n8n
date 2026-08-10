@@ -1,52 +1,108 @@
-# Telethon-n8n
+# Telethon-n8n v1.0.0
 
-Minimal Telethon MTProto bridge for n8n.
+Minimal Telethon MTProto bridge and n8n community node for the workflow:
 
-## What it provides
+`n8n → Telethon → Telegram` and `Telegram → Telethon → n8n webhook`.
 
-- **Telethon** node: Send Message, Forward Message
-- **Telethon Trigger**: poll new Telegram messages
-- Python Telethon runs in a small Docker service.
-- n8n communicates with it over HTTP.
+## Included
 
-## 1. Start bridge
+- n8n **Telethon** node: Send Message and Forward Message.
+- Python Telethon bridge in Docker.
+- Persistent Telegram StringSession.
+- API-key authentication between n8n and the bridge.
+- Realtime Telegram NewMessage → n8n webhook delivery.
+- Docker/Dokploy-friendly internal network configuration.
 
-```bash
-git clone https://github.com/ashabulymn/Telethon-n8n
-cd Telethon-n8n
-cp .env.example .env
-nano .env
-docker compose up -d --build
+The package intentionally does not expose the full Telethon API.
+
+## Deploy bridge on Dokploy
+
+Create a Compose service from this repository, branch `main`, using `docker-compose.yml`.
+
+Set these environment variables in Dokploy:
+
+```env
+TELEGRAM_API_ID=YOUR_API_ID
+TELEGRAM_API_HASH=YOUR_API_HASH
+TELEGRAM_SESSION=YOUR_STRING_SESSION
+BRIDGE_API_KEY=YOUR_RANDOM_API_KEY
+N8N_WEBHOOK_URL=https://YOUR-N8N-DOMAIN/webhook/telethon
+WEBHOOK_SECRET=YOUR_WEBHOOK_SECRET
 ```
 
-Generate a session once:
+The Compose service uses the external `dokploy-network` and exposes port 8080 only inside that network. Do not publish port 8080 publicly.
+
+## Generate the Telegram session
+
+After the bridge image is deployed, run the session helper inside the bridge container:
 
 ```bash
-docker compose run --rm telethon-bridge python /app/session.py
+docker exec -it telethon-bridge python /app/session.py
 ```
 
-Copy the printed `SESSION STRING` into `.env` as `TELEGRAM_SESSION`, then:
+Copy the printed StringSession into `TELEGRAM_SESSION`, then redeploy.
+
+## Install the n8n community node
+
+Install this repository as a community node in the n8n environment:
 
 ```bash
-docker compose up -d
+mkdir -p /home/node/.n8n/custom
+cd /home/node/.n8n/custom
+npm install https://github.com/ashabulymn/Telethon-n8n.git
 ```
 
-## 2. Install into n8n
+Restart n8n after installation.
 
-Copy/clone this repository into the n8n host and install the package into the n8n environment:
+Create the **Telethon Bridge** credential:
 
-```bash
-npm install /path/to/Telethon-n8n
+- Bridge URL: `http://telethon-bridge:8080`
+- API Key: the same value as `BRIDGE_API_KEY`
+
+n8n and the bridge must share `dokploy-network` (or another Docker network that provides the `telethon-bridge` hostname).
+
+## Realtime workflow
+
+Create an n8n Webhook node:
+
+```text
+POST /webhook/telethon
 ```
 
-Restart n8n.
+Set `N8N_WEBHOOK_URL` to its production URL. The bridge sends these fields:
 
-In n8n create credential **Telethon Bridge**:
-- Bridge URL: `http://telethon-bridge:8080` when both containers share a Docker network.
-- API Key: same as `BRIDGE_API_KEY`.
+```json
+{
+  "message_id": 123,
+  "chat_id": 123456789,
+  "chat": "username-or-title",
+  "sender_id": 987654321,
+  "text": "message text",
+  "date": "2026-08-10T00:00:00+00:00"
+}
+```
 
-If the n8n container is on a different Docker network, connect it to the bridge network or use the host address.
+If `WEBHOOK_SECRET` is set, validate the `X-Webhook-Secret` header in the n8n workflow.
+
+## Node operations
+
+**Telethon → Send Message**
+
+- Operation: `Send Message`
+- Chat: Telegram username/chat ID
+- Message: n8n expression
+
+**Telethon → Forward Message**
+
+- Operation: `Forward Message`
+- Source Chat
+- Message ID
+- Chat: destination chat
 
 ## Important
 
-This project intentionally does not implement the full Telethon API. It is only the minimal bridge for the user's n8n workflow.
+Use the n8n Webhook for realtime incoming Telegram messages. The old polling trigger is no longer packaged in v1.0.0.
+
+## Version
+
+`1.0.0`
