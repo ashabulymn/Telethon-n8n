@@ -6,7 +6,14 @@ services:
     env_file: .env
     volumes:
       - telethon_data:/data
-    ports:
-      - "8080:8080"
+    expose:
+      - "8080"
+    networks:
+      - dokploy-network
+
 volumes:
   telethon_data:
+
+networks:
+  dokploy-network:
+    external: true
